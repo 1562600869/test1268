@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>马拉松训练营管理系统</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>马拉松训练营管理系统</h1>
+        </header>
+
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="campers">营员管理</button>
+            <button class="tab-btn" data-tab="plans">训练计划</button>
+            <button class="tab-btn" data-tab="records">完成记录</button>
+            <button class="tab-btn" data-tab="stats">数据统计</button>
+        </nav>
+
+        <section id="campers" class="tab-content active">
+            <div class="card">
+                <h2>添加营员</h2>
+                <form id="camperForm">
+                    <div class="form-grid">
+                        <input type="text" id="camperNickname" placeholder="昵称" required>
+                        <input type="text" id="camperPhone" placeholder="手机" required>
+                        <select id="camperRace" required>
+                            <option value="">目标赛事</option>
+                            <option value="5K">5K</option>
+                            <option value="10K">10K</option>
+                            <option value="半马">半马</option>
+                            <option value="全马">全马</option>
+                        </select>
+                        <input type="number" id="camperBestTime" placeholder="最佳成绩(秒)" min="1" required>
+                        <select id="camperStatus">
+                            <option value="训练中">训练中</option>
+                            <option value="休息">休息</option>
+                            <option value="退营">退营</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-primary">添加营员</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>营员列表</h2>
+                <div class="table-container">
+                    <table id="campersTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>昵称</th>
+                                <th>手机</th>
+                                <th>目标赛事</th>
+                                <th>最佳成绩(秒)</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="plans" class="tab-content">
+            <div class="card">
+                <h2>添加训练计划</h2>
+                <form id="planForm">
+                    <div class="form-grid">
+                        <input type="text" id="planName" placeholder="计划名" required>
+                        <select id="planType" required>
+                            <option value="">训练类型</option>
+                            <option value="有氧慢跑">有氧慢跑</option>
+                            <option value="节奏跑">节奏跑</option>
+                            <option value="间歇跑">间歇跑</option>
+                            <option value="长距离">长距离</option>
+                            <option value="恢复跑">恢复跑</option>
+                        </select>
+                        <input type="number" id="planDistance" placeholder="目标距离(km)" min="1" required>
+                        <input type="date" id="planDate" required>
+                    </div>
+                    <button type="submit" class="btn-primary">添加计划</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>训练计划列表</h2>
+                <div class="table-container">
+                    <table id="plansTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>计划名</th>
+                                <th>类型</th>
+                                <th>距离(km)</th>
+                                <th>计划日期</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="records" class="tab-content">
+            <div class="card">
+                <h2>提交完成记录</h2>
+                <form id="recordForm">
+                    <div class="form-grid">
+                        <select id="recordCamper" required>
+                            <option value="">选择营员</option>
+                        </select>
+                        <select id="recordPlan" required>
+                            <option value="">选择计划</option>
+                        </select>
+                        <input type="number" id="recordDistance" placeholder="实际距离(km)" min="1" required>
+                        <input type="number" id="recordTime" placeholder="用时(秒)" min="1" required>
+                        <input type="number" id="recordHeartRate" placeholder="心率(bpm)" min="1" required>
+                    </div>
+                    <button type="submit" class="btn-primary">提交记录</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>完成记录列表</h2>
+                <div class="table-container">
+                    <table id="recordsTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>营员ID</th>
+                                <th>计划ID</th>
+                                <th>实际距离(km)</th>
+                                <th>用时(秒)</th>
+                                <th>心率(bpm)</th>
+                                <th>配速(秒/km)</th>
+                                <th>提交时间</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="stats" class="tab-content">
+            <div class="card">
+                <h2>营员本月训练统计</h2>
+                <div class="form-inline">
+                    <select id="statsCamperSelect">
+                        <option value="">选择营员</option>
+                    </select>
+                    <button id="queryCamperStats" class="btn-primary">查询</button>
+                </div>
+                <div id="camperStatsResult" class="stats-result"></div>
+            </div>
+
+            <div class="card">
+                <h2>本月各训练类型统计</h2>
+                <button id="queryTypeStats" class="btn-primary">查询本月类型统计</button>
+                <div class="table-container">
+                    <table id="typeStatsTable">
+                        <thead>
+                            <tr>
+                                <th>训练类型</th>
+                                <th>完成次数</th>
+                                <th>平均配速(秒/km)</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>训练计划完成统计</h2>
+                <div class="form-inline">
+                    <select id="statsPlanSelect">
+                        <option value="">选择计划</option>
+                    </select>
+                    <button id="queryPlanStats" class="btn-primary">查询</button>
+                </div>
+                <div id="planStatsResult" class="stats-result"></div>
+            </div>
+        </section>
+    </div>
+
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>编辑</h2>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
