@@ -10,6 +10,55 @@ import (
 
 var db *sql.DB
 
+var validTrainingTypes = map[string]bool{
+	"有氧慢跑": true,
+	"节奏跑":   true,
+	"间歇跑":   true,
+	"长距离":   true,
+	"恢复跑":   true,
+}
+
+var validTargetRaces = map[string]bool{
+	"5K":   true,
+	"10K":  true,
+	"半马": true,
+	"全马": true,
+}
+
+var validCamperStatuses = map[string]bool{
+	"训练中": true,
+	"休息":   true,
+	"退营":   true,
+}
+
+func validateTrainingType(t string) error {
+	if !validTrainingTypes[t] {
+		return fmt.Errorf("无效的训练类型: %s，可选值: 有氧慢跑、节奏跑、间歇跑、长距离、恢复跑", t)
+	}
+	return nil
+}
+
+func validateTargetRace(r string) error {
+	if !validTargetRaces[r] {
+		return fmt.Errorf("无效的目标赛事: %s，可选值: 5K、10K、半马、全马", r)
+	}
+	return nil
+}
+
+func validateCamperStatus(s string) error {
+	if !validCamperStatuses[s] {
+		return fmt.Errorf("无效的营员状态: %s，可选值: 训练中、休息、退营", s)
+	}
+	return nil
+}
+
+func validatePositiveInt(v int, fieldName string) error {
+	if v <= 0 {
+		return fmt.Errorf("%s必须为正整数", fieldName)
+	}
+	return nil
+}
+
 type Camper struct {
 	ID            int    `json:"id"`
 	Nickname      string `json:"nickname"`
@@ -124,6 +173,15 @@ func GetCampers() ([]Camper, error) {
 }
 
 func CreateCamper(c *Camper) error {
+	if err := validateTargetRace(c.TargetRace); err != nil {
+		return err
+	}
+	if err := validateCamperStatus(c.Status); err != nil {
+		return err
+	}
+	if err := validatePositiveInt(c.BestTimeSec, "最佳成绩"); err != nil {
+		return err
+	}
 	res, err := db.Exec(
 		"INSERT INTO campers (nickname, phone, target_race, best_time_sec, status) VALUES (?, ?, ?, ?, ?)",
 		c.Nickname, c.Phone, c.TargetRace, c.BestTimeSec, c.Status,
@@ -140,6 +198,15 @@ func CreateCamper(c *Camper) error {
 }
 
 func UpdateCamper(c *Camper) error {
+	if err := validateTargetRace(c.TargetRace); err != nil {
+		return err
+	}
+	if err := validateCamperStatus(c.Status); err != nil {
+		return err
+	}
+	if err := validatePositiveInt(c.BestTimeSec, "最佳成绩"); err != nil {
+		return err
+	}
 	_, err := db.Exec(
 		"UPDATE campers SET nickname=?, phone=?, target_race=?, best_time_sec=?, status=? WHERE id=?",
 		c.Nickname, c.Phone, c.TargetRace, c.BestTimeSec, c.Status, c.ID,
@@ -178,6 +245,12 @@ func GetTrainingPlans() ([]TrainingPlan, error) {
 }
 
 func CreateTrainingPlan(p *TrainingPlan) error {
+	if err := validateTrainingType(p.Type); err != nil {
+		return err
+	}
+	if err := validatePositiveInt(p.DistanceKm, "目标距离"); err != nil {
+		return err
+	}
 	res, err := db.Exec(
 		"INSERT INTO training_plans (name, type, distance_km, plan_date) VALUES (?, ?, ?, ?)",
 		p.Name, p.Type, p.DistanceKm, p.PlanDate,
@@ -194,6 +267,12 @@ func CreateTrainingPlan(p *TrainingPlan) error {
 }
 
 func UpdateTrainingPlan(p *TrainingPlan) error {
+	if err := validateTrainingType(p.Type); err != nil {
+		return err
+	}
+	if err := validatePositiveInt(p.DistanceKm, "目标距离"); err != nil {
+		return err
+	}
 	_, err := db.Exec(
 		"UPDATE training_plans SET name=?, type=?, distance_km=?, plan_date=? WHERE id=?",
 		p.Name, p.Type, p.DistanceKm, p.PlanDate, p.ID,
@@ -235,6 +314,16 @@ func HasCompletionRecord(camperID, planID int) (bool, error) {
 }
 
 func CreateCompletionRecord(r *CompletionRecord) error {
+	if err := validatePositiveInt(r.ActualDistance, "实际距离"); err != nil {
+		return err
+	}
+	if err := validatePositiveInt(r.TimeSec, "用时"); err != nil {
+		return err
+	}
+	if err := validatePositiveInt(r.HeartRate, "心率"); err != nil {
+		return err
+	}
+
 	status, err := GetCamperStatus(r.CamperID)
 	if err != nil {
 		return fmt.Errorf("获取营员状态失败: %v", err)
@@ -300,7 +389,10 @@ func GetTypeMonthlyStats() ([]TypeMonthlyStats, error) {
 
 	rows, err := db.Query(`
 		SELECT tp.type, COUNT(*) as count, 
-		       COALESCE(AVG(CAST(cr.time_sec AS FLOAT) / cr.actual_distance), 0) as avg_pace
+		       CASE WHEN SUM(cr.actual_distance) > 0 
+		            THEN CAST(SUM(cr.time_sec) AS FLOAT) / SUM(cr.actual_distance)
+		            ELSE 0 
+		       END as avg_pace
 		FROM completion_records cr
 		JOIN training_plans tp ON cr.plan_id = tp.id
 		WHERE cr.created_at >= ? AND cr.created_at < ?
